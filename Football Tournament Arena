@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bongo Boltu eFootball Mobile Championship</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0e1729;
+      --panel-2: #14213b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+      --accent-2: #38bdf8;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #10203d 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 18px 14px 56px;
+    }
+
+    header {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.12));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    .dot.live { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .dot.err  { background: var(--danger); }
+
+    h1 { font-size: clamp(1.45rem, 4vw, 2.2rem); font-weight: 800; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background: var(--panel);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 15px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #04130d;
+      border-color: var(--accent);
+    }
+
+    .card {
+      background: rgba(14, 23, 41, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 { font-size: 1.15rem; margin-bottom: 12px; }
+    .card h3 { font-size: 1rem; margin: 16px 0 10px; color: var(--accent-2); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    button.primary {
+      margin-top: 14px;
+      background: var(--accent);
+      color: #03150e;
+      border: none;
+      border-radius: 11px;
+      padding: 11px 18px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button.danger {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+
+    .fixture-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .score-pill {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+
+    .msg {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #6ee7b7;
+    }
+
+    .msg.err { color: #fca5a5; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="top-bar">
+        <div class="badge">
+          <span id="status-dot" class="dot"></span>
+          <span id="status-text">Connecting to Supabase...</span>
+        </div>
+        <div class="badge" id="admin-status">Guest View</div>
+      </div>
+      <h1>Bongo Boltu eFootball Mobile Championship</h1>
+      <p class="subtitle">Bongo Boltu Football Arena — Live Team Registration, Standings &amp; Fixtures</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="standings">Standings</button>
+      <button class="tab-btn" data-tab="fixtures">Fixtures &amp; Results</button>
+      <button class="tab-btn" data-tab="register">Register Team</button>
+      <button class="tab-btn" data-tab="admin">Admin / Manage</button>
+    </div>
+
+    <!-- STANDINGS -->
+    <section id="tab-standings" class="card">
+      <div class="top-bar">
+        <h2>Tournament Standings</h2>
+        <button class="secondary" onclick="refreshAll()">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Team</th>
+              <th>Manager</th>
+              <th>P</th>
+              <th>W</th>
+              <th>D</th>
+              <th>L</th>
+              <th>GD</th>
+              <th>PTS</th>
+            </tr>
+          </thead>
+          <tbody id="standings-body">
+            <tr><td colspan="9">Loading teams...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- FIXTURES -->
+    <section id="tab-fixtures" class="card hidden">
+      <div class="top-bar">
+        <h2>Fixtures &amp; Results</h2>
+        <button class="secondary" onclick="refreshAll()">Refresh</button>
+      </div>
+      <div id="fixtures-list">Loading fixtures...</div>
+    </section>
+
+    <!-- REGISTER TEAM -->
+    <section id="tab-register" class="card hidden">
+      <h2>Register Your Team</h2>
+      <form id="register-form">
+        <div class="grid-2">
+          <div>
+            <label for="team-name">Team Name</label>
+            <input id="team-name" type="text" required placeholder="e.g. Dhaka Strikers" />
+          </div>
+          <div>
+            <label for="manager-name">Manager / Player Name</label>
+            <input id="manager-name" type="text" required placeholder="e.g. Rafiqul Islam" />
+          </div>
+          <div>
+            <label for="efootball-id">eFootball User ID (Optional)</label>
+            <input id="efootball-id" type="text" placeholder="e.g. 123-456-789" />
+          </div>
+          <div>
+            <label for="contact-info">Phone or Discord/WhatsApp</label>
+            <input id="contact-info" type="text" placeholder="Optional contact" />
+          </div>
+        </div>
+        <button class="primary" type="submit">Submit Team Registration</button>
+        <div id="register-msg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="card hidden">
+      <h2>Admin Control Panel</h2>
+      <div id="admin-login-box">
+        <p class="subtitle" style="margin-bottom:12px;">Sign in with your Supabase Authentication admin email and password.</p>
+        <form id="login-form">
+          <div class="grid-2">
+            <div>
+              <label for="admin-email">Admin Email</label>
+              <input id="admin-email" type="email" required placeholder="admin@example.com" />
+            </div>
+            <div>
+              <label for="admin-password">Password</label>
+              <input id="admin-password" type="password" required placeholder="••••••••" />
+            </div>
+          </div>
+          <button class="primary" type="submit">Sign In</button>
+          <div id="login-msg" class="msg"></div>
+        </form>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="top-bar">
+          <span id="admin-user-label" class="msg"></span>
+          <button class="secondary" onclick="signOutAdmin()">Sign Out</button>
+        </div>
+
+        <h3>Create Match Fixture</h3>
+        <form id="fixture-form">
+          <div class="grid-2">
+            <div>
+              <label for="home-team">Home Team</label>
+              <select id="home-team" required></select>
+            </div>
+            <div>
+              <label for="away-team">Away Team</label>
+              <select id="away-team" required></select>
+            </div>
+            <div>
+              <label for="match-round">Round / Stage</label>
+              <input id="match-round" type="text" placeholder="e.g. Group Stage - Matchday 1" />
+            </div>
+            <div>
+              <label for="match-time">Match Date / Time</label>
+              <input id="match-time" type="text" placeholder="e.g. Sun 8:00 PM" />
+            </div>
+          </div>
+          <button class="primary" type="submit">Add Fixture</button>
+          <div id="fixture-msg" class="msg"></div>
+        </form>
+
+        <h3>Update Match Scores</h3>
+        <div id="admin-fixtures-list"></div>
+
+        <h3>Registered Teams</h3>
+        <div id="admin-teams-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://qlcupbhojdspocjsbbhw.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_SUhaFgIUqB66M7iVliOdkA_eIpGRCkR";
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let teams = [];
+    let fixtures = [];
+    let currentUser = null;
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll("section[id^='tab-']").forEach((sec) => {
+          sec.classList.toggle("hidden", sec.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    function setStatus(state, label) {
+      const dot = document.getElementById("status-dot");
+      const text = document.getElementById("status-text");
+      dot.className = "dot" + (state === "live" ? " live" : state === "err" ? " err" : "");
+      text.textContent = label;
+    }
+
+    async function loadData() {
+      try {
+        const [teamsRes, fixturesRes] = await Promise.all([
+          db.from("teams").select("*"),
+          db.from("fixtures").select("*")
+        ]);
+
+        if (teamsRes.error) throw teamsRes.error;
+        if (fixturesRes.error) throw fixturesRes.error;
+
+        teams = teamsRes.data || [];
+        fixtures = fixturesRes.data || [];
+        setStatus("live", "● Live Database Synced");
+        renderAll();
+      } catch (err) {
+        console.error(err);
+        setStatus("err", "Database Sync Issue");
+        document.getElementById("standings-body").innerHTML =
+          `<tr><td colspan="9">Could not load teams: ${escapeHtml(err.message || "Check RLS/tables")}</td></tr>`;
+        document.getElementById("fixtures-list").innerHTML =
+          `<p class="msg err">Could not load fixtures: ${escapeHtml(err.message || "Check RLS/tables")}</p>`;
+      }
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function computeStandings() {
+      const stats = new Map();
+      for (const t of teams) {
+        stats.set(t.id, {
+          id: t.id,
+          name: t.name || t.team_name || "Unnamed Team",
+          manager: t.manager || t.manager_name || "-",
+          played: 0,
+          won: 0,
+          drawn: 0,
+          lost: 0,
+          gf: 0,
+          ga: 0,
+          gd: 0,
+          pts: 0
+        });
+      }
+
+      for (const f of fixtures) {
+        const homeId = f.home_team_id ?? f.home_id;
+        const awayId = f.away_team_id ?? f.away_id;
+        const hs = f.home_score;
+        const as = f.away_score;
+
+        if (hs === null || hs === undefined || hs === "" || as === null || as === undefined || as === "") {
+          continue;
+        }
+
+        const hScore = Number(hs);
+        const aScore = Number(as);
+        if (Number.isNaN(hScore) || Number.isNaN(aScore)) continue;
+
+        const h = stats.get(homeId);
+        const a = stats.get(awayId);
+        if (!h || !a) continue;
+
+        h.played += 1;
+        a.played += 1;
+        h.gf += hScore;
+        h.ga += aScore;
+        a.gf += aScore;
+        a.ga += hScore;
+
+        if (hScore > aScore) {
+          h.won += 1;
+          h.pts += 3;
+          a.lost += 1;
+        } else if (hScore < aScore) {
+          a.won += 1;
+          a.pts += 3;
+          h.lost += 1;
+        } else {
+          h.drawn += 1;
+          a.drawn += 1;
+          h.pts += 1;
+          a.pts += 1;
+        }
+      }
+
+      const list = Array.from(stats.values()).map((row) => ({
+        ...row,
+        gd: row.gf - row.ga
+      }));
+
+      list.sort((a, b) => b.pts - a.pts || b.gd - a.gd || b.gf - a.gf || a.name.localeCompare(b.name));
+      return list;
+    }
+
+    function teamNameById(id) {
+      const t = teams.find((x) => x.id === id);
+      return t ? (t.name || t.team_name || "Team") : "TBD";
+    }
+
+    function renderStandings() {
+      const tbody = document.getElementById("standings-body");
+      const rows = computeStandings();
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="9">No teams registered yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows
+        .map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${escapeHtml(r.manager)}</td>
+            <td>${r.played}</td>
+            <td>${r.won}</td>
+            <td>${r.drawn}</td>
+            <td>${r.lost}</td>
+            <td>${r.gd > 0 ? `+${r.gd}` : r.gd}</td>
+            <td><strong>${r.pts}</strong></td>
+          </tr>
+        `)
+        .join("");
+    }
+
+    function renderFixtures() {
+      const box = document.getElementById("fixtures-list");
+      if (!fixtures.length) {
+        box.innerHTML = `<p class="subtitle">No fixtures scheduled yet.</p>`;
+        return;
+      }
+
+      box.innerHTML = fixtures
+        .map((f) => {
+          const homeId = f.home_team_id ?? f.home_id;
+          const awayId = f.away_team_id ?? f.away_id;
+          const hasScore = f.home_score !== null && f.home_score !== undefined && f.home_score !== "" &&
+                           f.away_score !== null && f.away_score !== undefined && f.away_score !== "";
+          const scoreLabel = hasScore ? `${f.home_score} - ${f.away_score}` : "vs";
+          const meta = [f.round || f.stage, f.match_time || f.scheduled_at].filter(Boolean).join(" • ");
+
+          return `
+            <div class="fixture-item">
+              <div>
+                <div><strong>${escapeHtml(teamNameById(homeId))}</strong> <span class="score-pill">${escapeHtml(scoreLabel)}</span> <strong>${escapeHtml(teamNameById(awayId))}</strong></div>
+                ${meta ? `<div class="subtitle" style="font-size:0.8rem;">${escapeHtml(meta)}</div>` : ""}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function renderAdminControls() {
+      const loginBox = document.getElementById("admin-login-box");
+      const panel = document.getElementById("admin-panel");
+      const statusBadge = document.getElementById("admin-status");
+
+      if (!currentUser) {
+        loginBox.classList.remove("hidden");
+        panel.classList.add("hidden");
+        statusBadge.textContent = "Guest View";
+        return;
+      }
+
+      loginBox.classList.add("hidden");
+      panel.classList.remove("hidden");
+      statusBadge.textContent = "Admin Signed In";
+      document.getElementById("admin-user-label").textContent = `Signed in as ${currentUser.email}`;
+
+      const options = teams
+        .map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.name || t.team_name || "Team")}</option>`)
+        .join("");
+      document.getElementById("home-team").innerHTML = options;
+      document.getElementById("away-team").innerHTML = options;
+      if (teams.length > 1) {
+        document.getElementById("away-team").selectedIndex = 1;
+      }
+
+      document.getElementById("admin-fixtures-list").innerHTML = fixtures.length
+        ? fixtures
+            .map((f) => {
+              const homeId = f.home_team_id ?? f.home_id;
+              const awayId = f.away_team_id ?? f.away_id;
+              return `
+                <div class="fixture-item">
+                  <div><strong>${escapeHtml(teamNameById(homeId))}</strong> vs <strong>${escapeHtml(teamNameById(awayId))}</strong></div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <input type="number" min="0" id="hs-${f.id}" value="${f.home_score ?? ""}" placeholder="H" style="width:68px;" />
+                    <span>-</span>
+                    <input type="number" min="0" id="as-${f.id}" value="${f.away_score ?? ""}" placeholder="A" style="width:68px;" />
+                    <button class="secondary" onclick="saveScore('${f.id}')">Save</button>
+                    <button class="danger" onclick="deleteFixture('${f.id}')">Delete</button>
+                  </div>
+                </div>
+              `;
+            })
+            .join("")
+        : `<p class="subtitle">No fixtures to update.</p>`;
+
+      document.getElementById("admin-teams-list").innerHTML = teams.length
+        ? teams
+            .map((t) => `
+              <div class="fixture-item">
+                <div><strong>${escapeHtml(t.name || t.team_name || "Team")}</strong> <span class="subtitle">(${escapeHtml(t.manager || t.manager_name || "-")})</span></div>
+                <button class="danger" onclick="deleteTeam('${t.id}')">Remove</button>
+              </div>
+            `)
+            .join("")
+        : `<p class="subtitle">No teams yet.</p>`;
+    }
+
+    function renderAll() {
+      renderStandings();
+      renderFixtures();
+      renderAdminControls();
+    }
+
+    // Register team
+    document.getElementById("register-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("register-msg");
+      msg.className = "msg";
+      msg.textContent = "Registering team...";
+
+      const nameVal = document.getElementById("team-name").value.trim();
+      const managerVal = document.getElementById("manager-name").value.trim();
+      const efIdVal = document.getElementById("efootball-id").value.trim();
+      const contactVal = document.getElementById("contact-info").value.trim();
+
+      let { error } = await db.from("teams").insert([
+        {
+          name: nameVal,
+          manager: managerVal,
+          efootball_id: efIdVal || null,
+          contact: contactVal || null
+        }
+      ]);
+
+      if (error && /column/i.test(error.message || "")) {
+        const fallback = await db.from("teams").insert([{ name: nameVal, manager: managerVal }]);
+        error = fallback.error;
+      }
+
+      if (error) {
+        msg.className = "msg err";
+        msg.textContent = `Registration failed: ${error.message}`;
+        return;
+      }
+
+      e.target.reset();
+      msg.textContent = "Team registered! Standings updated.";
+      await loadData();
+    });
+
+    // Admin login
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("login-msg");
+      msg.className = "msg";
+      msg.textContent = "Signing in...";
+
+      const email = document.getElementById("admin-email").value.trim();
+      const password = document.getElementById("admin-password").value;
+
+      const { data, error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        msg.className = "msg err";
+        msg.textContent = error.message;
+        return;
+      }
+
+      currentUser = data.user;
+      msg.textContent = "";
+      renderAdminControls();
+    });
+
+    async function signOutAdmin() {
+      await db.auth.signOut();
+      currentUser = null;
+      renderAdminControls();
+    }
+
+    // Create fixture
+    document.getElementById("fixture-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById("fixture-msg");
+      msg.className = "msg";
+
+      const homeTeamId = document.getElementById("home-team").value;
+      const awayTeamId = document.getElementById("away-team").value;
+      const roundVal = document.getElementById("match-round").value.trim();
+      const timeVal = document.getElementById("match-time").value.trim();
+
+      if (!homeTeamId || !awayTeamId || homeTeamId === awayTeamId) {
+        msg.className = "msg err";
+        msg.textContent = "Pick two different teams.";
+        return;
+      }
+
+      let { error } = await db.from("fixtures").insert([
+        {
+          home_team_id: homeTeamId,
+          away_team_id: awayTeamId,
+          round: roundVal || null,
+          match_time: timeVal || null
+        }
+      ]);
+
+      if (error && /column/i.test(error.message || "")) {
+        const fallback = await db.from("fixtures").insert([
+          { home_team_id: homeTeamId, away_team_id: awayTeamId }
+        ]);
+        error
